@@ -101,6 +101,13 @@ in
       tools = {
         node = "latest";
       };
+      # wevox の repo と、 その中に作る worktree (.claude/worktrees/ など) の mise.toml を
+      # 最初から信頼済みにする。 worktree を作るたびに `mise trust` を人が打つ必要があったため。
+      # Claude Code のサンドボックスは mise の trust 状態 (~/.local/state/mise) に書けないが、
+      # この設定は読むだけなので効く。
+      settings = {
+        trusted_config_paths = [ "/Users/${username}/Projects/wevox" ];
+      };
     };
   };
 
