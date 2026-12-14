@@ -16,7 +16,10 @@ in
     # python313.override が python パッケージセット全体を新 hash にしてしまい、
     # 巨大な local build (~1400 derivations) を誘発していた。
     # 再発時のメモは git log で参照可能。
-    overlays = [ ];
+    overlays = [
+      # mise を rustls (OS のルート証明書) でビルドし直す。 理由はファイル冒頭のコメント。
+      (import ./overlays/mise-rustls.nix)
+    ];
     config = {
       allowUnfree = true;
     };
