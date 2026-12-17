@@ -142,6 +142,27 @@
     };
   };
 
+  # ~/Projects/wevox 以下のリポジトリについて、デフォルトブランチ (マージ済み) の
+  # mise.toml / devEngines の版を mise install しておく。Claude Code のサンドボックスは
+  # mise install を通さない (情シス方針) ので、Renovate で pnpm などが上がっても
+  # lefthook の pre-commit が止まらないよう、サンドボックスの外で先に入れておく。
+  # worktree やブランチの中身は読まない (mise-install-merged の先頭のコメント)。
+  launchd.user.agents.mise-install-merged = {
+    serviceConfig = {
+      ProgramArguments = [
+        "/bin/sh"
+        "-c"
+        ''
+          /Users/yusukemaruyama/.local/bin/mise-install-merged
+        ''
+      ];
+      StartInterval = 3600;
+      RunAtLoad = true;
+      StandardOutPath = "/tmp/mise-install-merged.out.log";
+      StandardErrorPath = "/tmp/mise-install-merged.err.log";
+    };
+  };
+
   # 2026-10: eMudhra (emSign) の中間 CA 8 本の秘密鍵が漏えいした件の対策。
   # Mozilla は NSS 3.131.1 で emSign ECC Root CA - G3 / ECC Root CA - C3 / Root CA - C1 を
   # 外した (G1 は残す判断。 certifi 2026.10.23 も同じ)。 nixpkgs の cacert が
