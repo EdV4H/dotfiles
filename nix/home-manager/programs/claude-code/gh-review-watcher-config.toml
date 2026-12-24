@@ -18,12 +18,26 @@ command = """/Applications/Utilities/Notifier.app/Contents/MacOS/Notifier \
 
 # 新規PR検出時: yoloラベルがなければ Claude Code のルーティン「PRレビュー一次請け」を起動する
 # (fire-review-routine が /fire API を叩き、レビューは claude.ai のクラウドセッションで走る。
-#  トークン未設定や API エラーのときは従来の open-review-tab (zellij タブ) にフォールバック)
+#  起動に失敗しても zellij タブには落とさない (REVIEW_ROUTINE_FALLBACK=none)。手元で見たいときは
+#  アクション「まとめを作る」を使う)
 [[on_new_pr]]
 name = "review-routine"
-command = """echo '{labels}' | grep -q yolo || fire-review-routine '{url}' '{number}' '{repo}' >> /tmp/gh-review-watcher-hooks.log 2>&1"""
+command = """echo '{labels}' | grep -q yolo || REVIEW_ROUTINE_FALLBACK=none fire-review-routine '{url}' '{number}' '{repo}' >> /tmp/gh-review-watcher-hooks.log 2>&1"""
 
 # 毎ポーリング: "yolo" ラベルがついていたらClaude Codeでレビュー判定（PR単位で1回のみ実行）
+# rules.toml で自動の方針（comment_only / comment_then_approve / approve_always）が当たった依頼は
+# auto-review で進める（まとめコメントか Approve を 1 件。Claude には読み取りしか許可しない）
+[[on_new_pr]]
+name = "auto-review"
+when = { policy = ["comment_only", "comment_then_approve", "approve_always"] }
+command = "auto-review '{repo}' '{number}' '{policy}' '{rule}' >> /tmp/gh-review-watcher-auto.log 2>&1"
+
+# 「自動進行中」になったら（作者が直して push した、ルールを足して新しく当たった等）もう一度 auto-review
+[[on_status_change]]
+name = "auto-rereview"
+when = { kind = "review", to = "auto" }
+command = "auto-review '{repo}' '{number}' '{policy}' '{rule}' >> /tmp/gh-review-watcher-auto.log 2>&1"
+
 [[on_poll]]
 name = "yolo-review"
 command = """echo '[YOLO-CHECK] {repo}#{number} labels=[{labels}]' >> /tmp/gh-review-watcher-hooks.log && (echo '{labels}' | grep -q yolo && echo '[YOLO-RUN] {repo}#{number}' >> /tmp/gh-review-watcher-hooks.log && claude --dangerously-skip-permissions -p '/yolo-review {number} {repo}' >> /tmp/gh-review-watcher-hooks.log 2>&1 || echo '[YOLO-SKIP] {repo}#{number}' >> /tmp/gh-review-watcher-hooks.log)"""
@@ -32,6 +46,11 @@ command = """echo '[YOLO-CHECK] {repo}#{number} labels=[{labels}]' >> /tmp/gh-re
 [[on_remove]]
 name = "close-review-tab"
 command = "echo '[REMOVE] {repo}#{number}' >> /tmp/gh-review-watcher-hooks.log && close-merged-review-tab '{number}' '{repo}' >> /tmp/gh-review-watcher-hooks.log 2>&1"
+
+# アプリのまとめ画面から、選んだ指摘をインラインコメントで送る
+# 下書き（{sha, event, body, comments}）は stdin で渡る。差分外の行の指摘は本文に回る。
+[submit_review]
+command = "submit-review '{repo}' '{number}' inline >> /tmp/gh-review-watcher-auto.log 2>&1"
 
 # Enter押下時: ブラウザでPRを開く
 [on_select]
@@ -43,25 +62,63 @@ command = "open {url}"
 name = "Rebase (update branch)"
 command = "gh pr update-branch {number} -R {repo} --rebase"
 
+# GitHub のオートマージ（自分の PR）。ON は押したときの commit に固定。
+# もう条件がそろっている PR はその場でマージされることがある（gh の仕様）
 [[actions]]
-name = "Approve"
-command = "gh pr review {number} -R {repo} --approve --body 'LGTM 👍 (manual)'"
+name = "オートマージを ON"
+when = { kind = "mine", auto_merge = false }
+command = "auto-merge '{repo}' '{number}' on '{head_sha}' >> /tmp/gh-review-watcher-auto.log 2>&1"
 
 [[actions]]
-name = "Request changes"
-command = "gh pr review {number} -R {repo} --request-changes --body 'CI/変更点を確認してください'"
+name = "オートマージを OFF"
+when = { auto_merge = true }
+command = "auto-merge '{repo}' '{number}' off >> /tmp/gh-review-watcher-auto.log 2>&1"
+
+# --- PR まとめ → 判定 ---
+# 「まとめを作る」で Claude が読み取り専用でレビューし、判定ファイルにまとめを残す
+# （GitHub には書かない）。アプリでは Space かまとめボタンでまとめを開き、下の判定
+# ボタンで決める。判定ボタンは when で「判断待ち」（まとめがその head のもの）の PR
+# にだけ出るので、まとめの後に push されたら作り直すまで出ない。
+# recommend に書いた値を判定ファイルがおすすめしていると、そのボタンが色付きになる。
+# submit-review も送る直前に head を確かめ、動いていたら何もしない。
+[[actions]]
+name = "まとめを作る"
+when = { kind = "review" }
+command = "FORCE=1 auto-review '{repo}' '{number}' report '{rule}' >> /tmp/gh-review-watcher-auto.log 2>&1"
+
+[[actions]]
+name = "Approve"
+when = { kind = "review", status = "decide" }
+recommend = ["approve"]
+command = "submit-review '{repo}' '{number}' approve >> /tmp/gh-review-watcher-auto.log 2>&1"
+
+# まとめを作らずに Approve する。判断待ちのときは上の Approve を使うので、それ以外の状態で出す。
+# 一覧で見ていた commit に固定して送る
+[[actions]]
+name = "まとめなしで Approve"
+when = { kind = "review", status = ["new", "rereview", "reviewing", "auto", "waiting_author", "skipped"] }
+command = "gh api -X POST 'repos/{repo}/pulls/{number}/reviews' -f event=APPROVE -f commit_id='{head_sha}' --jq .html_url >> /tmp/gh-review-watcher-auto.log 2>&1"
+
+[[actions]]
+name = "まとめを付けて Approve"
+when = { kind = "review", status = "decide" }
+recommend = ["approve_comment"]
+command = "submit-review '{repo}' '{number}' approve_comment >> /tmp/gh-review-watcher-auto.log 2>&1"
+
+[[actions]]
+name = "まとめコメントを投稿"
+when = { kind = "review", status = "decide" }
+recommend = ["comment", "request_changes"]
+command = "submit-review '{repo}' '{number}' comment >> /tmp/gh-review-watcher-auto.log 2>&1"
+
+[[actions]]
+name = "見送り"
+when = { kind = "review", status = "decide" }
+command = "submit-review '{repo}' '{number}' skip >> /tmp/gh-review-watcher-auto.log 2>&1"
 
 [[actions]]
 name = "Open CI checks (web)"
 command = "gh pr checks {number} -R {repo} --web"
-
-[[actions]]
-name = "Review with routine (cloud)"
-command = "fire-review-routine '{url}' '{number}' '{repo}'"
-
-[[actions]]
-name = "Review locally (zellij tab)"
-command = "open-review-tab '{url}' '{number}' '{repo}'"
 
 [[actions]]
 name = "Copy URL"
