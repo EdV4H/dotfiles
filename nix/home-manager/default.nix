@@ -196,6 +196,13 @@ in
     executable = true;
   };
 
+  # マージ済みの版だけを mise install しておく (launchd から 1 時間おき)。
+  # Claude Code のサンドボックスは mise install を通さないため、その代わり。
+  home.file.".local/bin/mise-install-merged" = {
+    source = ./programs/mise/install-merged-versions.sh;
+    executable = true;
+  };
+
   # PR review script (triggered by gh-review-watcher)
   home.file.".local/bin/review-pr" = {
     source = ./programs/claude-code/review-pr.sh;
