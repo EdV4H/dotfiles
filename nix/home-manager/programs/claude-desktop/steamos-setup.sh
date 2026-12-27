@@ -19,8 +19,11 @@ if ! command -v distrobox >/dev/null || ! command -v podman >/dev/null; then
 fi
 
 if ! podman container exists "$NAME"; then
-  distrobox create --yes --name "$NAME" --image "$IMAGE"
+  distrobox create --yes --no-entry --name "$NAME" --image "$IMAGE"
 fi
+
+# distrobox が作る「コンテナに入る」項目は、 メニューで Claude 本体と紛らわしいので消す。
+rm -f "$HOME/.local/share/applications/$NAME.desktop"
 
 distrobox enter --name "$NAME" -- bash "$HOME/.local/share/claude-desktop-setup/container.sh"
 

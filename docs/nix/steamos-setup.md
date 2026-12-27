@@ -84,6 +84,12 @@ claude-desktop-setup
 Linux 版は自動更新されないので、 更新するときも同じコマンドを実行する。
 サインインを保存するため、 KDE ウォレットを有効にしておく。
 
+サインインにはブラウザを使う。 Discover が開いてしまうときは、 既定のブラウザを決める。
+
+```bash
+xdg-mime default com.google.Chrome.desktop x-scheme-handler/http x-scheme-handler/https text/html
+```
+
 ## 日々の更新
 
 ```bash
