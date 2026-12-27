@@ -82,6 +82,17 @@
     executable = true;
   };
 
+  # 仕事の Mac への ssh とポート転送。 このリポジトリは公開なので接続先はここに書かず、
+  # work-ssh-setup で端末側に登録する。 programs.ssh は ~/.ssh/config を丸ごと置き換えるので使わない。
+  home.file.".local/bin/work-ssh-setup" = {
+    source = ./programs/ssh/work-ssh-setup.sh;
+    executable = true;
+  };
+  home.file.".local/bin/work-port" = {
+    source = ./programs/ssh/work-port.sh;
+    executable = true;
+  };
+
   # Flathub のアプリ。 ここに書いたものだけを管理し、 Discover で入れたものには触らない。
   services.flatpak = {
     enable = true;

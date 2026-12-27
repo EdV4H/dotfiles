@@ -90,6 +90,29 @@ Linux 版は自動更新されないので、 更新するときも同じコマ�
 xdg-mime default com.google.Chrome.desktop x-scheme-handler/http x-scheme-handler/https text/html
 ```
 
+## 仕事の Mac に ssh する
+
+同じ LAN にある Mac のシェルと開発サーバーを、 SteamOS 側から使う。
+Mac 側は システム設定 > 一般 > 共有 の「リモートログイン」がオンになっていること。
+
+```bash
+# 初回だけ。 接続先はこの端末の ~/.ssh/config.d/work に書かれ、 リポジトリには入らない
+work-ssh-setup <Macのユーザー名>@<Macのホスト名>.local
+```
+
+| したいこと | コマンド |
+|---|---|
+| シェルを使う | `ssh work` |
+| 開発サーバーの画面を見る | `work-port 3000` → ブラウザで `http://localhost:3000` |
+| 複数のポートを開く (画面と API など) | `work-port 3000 5173` |
+| 手元の 3000 が使用中 | `work-port 13000:3000` → `http://localhost:13000` |
+
+`work-port` は Mac のシェルも開く。 `exit` で抜けると転送も止まる。
+ポートは開発サーバーごとに違うので固定していない。 起動時に表示された番号を渡す。
+
+接続先を変えるときは `work-ssh-setup` をもう一度実行する。
+既存の `~/.ssh/config` は先頭に `Include` が 1 行足されるだけで、 元の内容は `~/.ssh/config.before-work` に残る。
+
 ## 日々の更新
 
 ```bash
