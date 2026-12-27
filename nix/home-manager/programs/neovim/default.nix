@@ -27,6 +27,8 @@ in
   defaultEditor = true;
   viAlias = true;
   vimAlias = true;
+  withRuby = true;
+  withPython3 = true;
 
   # home-manager の programs.neovim が内部で wrap し直すので、 unwrapped を渡す。
   # 旧 nightly overlay の頃は wrapped でも動いていたが、 通常の nixpkgs では

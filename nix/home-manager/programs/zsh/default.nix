@@ -2,6 +2,7 @@
 
 {
   enable = true;
+  dotDir = config.home.homeDirectory;
 
   # Enable useful features
   enableCompletion = true;
