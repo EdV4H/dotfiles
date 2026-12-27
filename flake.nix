@@ -59,6 +59,14 @@
     let
       system = "aarch64-darwin";
       pkgs = import nixpkgs { inherit system; };
+
+      # SteamOS 機。 機種でユーザー名や CPU が違うときはここを変える
+      # (Steam Deck は deck / x86_64-linux)。
+      steamos = {
+        system = "x86_64-linux";
+        username = "deck";
+      };
+      steamosPkgs = import nixpkgs { inherit (steamos) system; };
     in
     {
       apps.${system}.update = {
@@ -77,7 +85,33 @@
         );
       };
 
+      # SteamOS 側の update。 flake.lock は更新せず、 commit 済みの版をそのまま適用する
+      # (版を上げるのは Mac 側に寄せて、 2 台で flake.lock が食い違わないようにする)。
+      apps.${steamos.system}.update = {
+        type = "app";
+        program = toString (
+          steamosPkgs.writeShellScript "update-script" ''
+            set -e
+            echo "Updating home-manager..."
+            ${
+              home-manager.packages.${steamos.system}.home-manager
+            }/bin/home-manager switch -b backup --flake .#steamos
+            echo "Update complete!"
+          ''
+        );
+      };
+
       homeConfigurations = {
+        steamos = home-manager.lib.homeManagerConfiguration {
+          pkgs = steamosPkgs;
+          extraSpecialArgs = {
+            inherit (steamos) username;
+          };
+          modules = [
+            ./nix/home-manager/steamos.nix
+          ];
+        };
+
         myHomeConfig = home-manager.lib.homeManagerConfiguration {
           pkgs = pkgs;
           extraSpecialArgs = {

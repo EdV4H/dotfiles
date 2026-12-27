@@ -13,11 +13,13 @@ let
   ];
   typescript-language-server = pkgs.typescript-language-server.overrideAttrs (
     old:
-    pkgs.lib.optionalAttrs (builtins.elem old.pnpmDeps.outputHash knownBadTslsPnpmHashes) {
-      pnpmDeps = old.pnpmDeps.overrideAttrs {
-        outputHash = "sha256-PmyJb8090pEPc09Tbv8RgdvQpzpba2L8ve87+aVncQU=";
-      };
-    }
+    pkgs.lib.optionalAttrs
+      (pkgs.stdenv.hostPlatform.isDarwin && builtins.elem old.pnpmDeps.outputHash knownBadTslsPnpmHashes)
+      {
+        pnpmDeps = old.pnpmDeps.overrideAttrs {
+          outputHash = "sha256-PmyJb8090pEPc09Tbv8RgdvQpzpba2L8ve87+aVncQU=";
+        };
+      }
   );
 in
 {

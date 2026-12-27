@@ -201,7 +201,7 @@
         echo "Usage: find-replace <find-text> <replace-text>"
         return 1
       fi
-      rg -l "$1" | xargs sed -i "" "s/$1/$2/g"
+      rg -l "$1" | xargs sed -i ${if pkgs.stdenv.hostPlatform.isDarwin then ''"" '' else ""}"s/$1/$2/g"
     }
   '';
 
