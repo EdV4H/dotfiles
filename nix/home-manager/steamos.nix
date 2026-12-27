@@ -5,6 +5,7 @@
 # を多く含むため。 ここには個人機に入っても困らないものだけを列挙する。
 {
   config,
+  lib,
   pkgs,
   username,
   ...
@@ -16,7 +17,7 @@
 
   # NixOS 以外の Linux 向けの調整 (locale、 XDG_DATA_DIRS、 nix.sh の読み込み等)。
   targets.genericLinux.enable = true;
-  # GUI アプリは入れないので GPU ドライバの設定 (sudo が要る) は不要。
+  # GUI アプリは Flatpak / distrobox で入れるので GPU ドライバの設定 (sudo が要る) は不要。
   targets.genericLinux.gpu.enable = false;
 
   home = {
@@ -79,6 +80,37 @@
   home.file.".local/bin/wt" = {
     source = ./programs/git/wt.sh;
     executable = true;
+  };
+
+  # Flathub のアプリ。 ここに書いたものだけを管理し、 Discover で入れたものには触らない。
+  services.flatpak = {
+    enable = true;
+    packages = [
+      "com.google.Chrome"
+      "com.discordapp.Discord"
+    ];
+  };
+
+  # Claude Desktop は Flathub に無いので distrobox に入れる。 初回と更新は claude-desktop-setup。
+  home.file.".local/bin/claude-desktop-setup" = {
+    source = ./programs/claude-desktop/steamos-setup.sh;
+    executable = true;
+  };
+  home.file.".local/bin/claude-desktop-launch" = {
+    source = ./programs/claude-desktop/steamos-launch.sh;
+    executable = true;
+  };
+  # コンテナから /nix の中は見えないので、 symlink ではなく実体を置く。
+  home.activation.claudeDesktopContainerScript = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run install -D -m 755 ${./programs/claude-desktop/steamos-container.sh} \
+      "$HOME/.local/share/claude-desktop-setup/container.sh"
+  '';
+  xdg.desktopEntries.claude-desktop = {
+    name = "Claude";
+    exec = "${config.home.homeDirectory}/.local/bin/claude-desktop-launch %U";
+    icon = "claude-desktop";
+    categories = [ "Utility" ];
+    mimeType = [ "x-scheme-handler/claude" ];
   };
 
   # Konsole から nix の zsh を使うためのプロファイル。 ログインシェルは変えない
