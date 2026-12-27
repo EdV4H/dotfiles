@@ -90,6 +90,41 @@ Linux 版は自動更新されないので、 更新するときも同じコマ�
 xdg-mime default com.google.Chrome.desktop x-scheme-handler/http x-scheme-handler/https text/html
 ```
 
+## ウィンドウをタイル配置にする
+
+デスクトップモードの KDE Plasma はそのままで、 KWin スクリプトの [Krohnkite](https://codeberg.org/anametologin/Krohnkite) を足す。
+ゲームモードには影響しない。
+
+```bash
+nix run .#update   # Krohnkite 本体と tiling コマンドが入る
+tiling on          # このあとログアウトして入り直す
+```
+
+| したいこと | コマンド |
+|---|---|
+| やめる (普通の KDE に戻る) | `tiling off` |
+| 状態と、 変わっているキーを見る | `tiling status` |
+| キーと設定を dotfiles の値に戻す | `tiling on --force` のあと入り直す |
+
+キーは Mac の Amethyst に合わせてある。 `Alt+Shift` が Mac の `Option+Shift` にあたる。
+
+| キー | 動き |
+|---|---|
+| `Alt+Shift` + `J` / `K` | 前 / 次のウィンドウに移る |
+| `Ctrl+Alt+Shift` + `J` / `K` | 前 / 次のウィンドウと入れ替える |
+| `Alt+Shift+Return` | メインの位置に置く |
+| `Alt+Shift` + `H` / `L` | 境目を左 / 右に動かす |
+| `Alt+Shift` + `,` / `.` | メインに置く数を増やす / 減らす |
+| `Alt+Shift+Space` | 次のレイアウト (`Ctrl` も押すと前) |
+| `Alt+Shift` + `A` / `D` / `F` | Tile / 全画面 / 列 |
+| `Alt+Shift+S` | Tile を 90 度回す (Amethyst の Wide の代わり) |
+| `Alt+Shift+T` | このウィンドウだけ浮かせる (`Ctrl` も押すと全部) |
+
+- Steam 本体、 Steam のゲーム、 オンスクリーンキーボードはタイルにしない。
+- Krohnkite の初期キー (`Meta+L` など) は KDE の標準キーと重なるので外してある。
+- キーは システム設定 > キーボード > ショートカット の KWin で変えられる。 変えたものは `tiling on` では戻らない。
+- KDE の設定ファイルは home-manager で管理していない。 `tiling` が必要な項目だけを書く。
+
 ## 仕事の Mac に ssh する
 
 同じ LAN にある Mac のシェルと開発サーバーを、 SteamOS 側から使う。
@@ -141,6 +176,7 @@ systemctl status nix.mount nix-daemon.socket
 | zsh / neovim / `wt` / 基本の CLI | ○ | ○ (共有) |
 | mise (node) | ○ rustls 版を自前ビルド | ○ nixpkgs 版 |
 | HackGen フォント | nix-darwin | home-manager |
+| タイル配置 | Amethyst (Homebrew cask) | Krohnkite (`tiling on`) |
 | WezTerm | Homebrew cask | × Konsole を使う |
 | GUI アプリ | Homebrew cask | Flatpak / distrobox |
 | macOS 設定 / launchd の自動化 | ○ | × |

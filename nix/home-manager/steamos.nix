@@ -126,6 +126,16 @@
     mimeType = [ "x-scheme-handler/claude" ];
   };
 
+  # デスクトップモードのタイル配置 (KWin スクリプト)。 置くだけでは動かず、 `tiling on` で有効にする。
+  # KPackage は実体がフォルダの外にあるファイルを読まないので、 recursive にせずフォルダごと
+  # symlink する。 /nix がマウントされていないときは読み込まれず、 普通の KDE に戻るだけ。
+  xdg.dataFile."kwin/scripts/krohnkite".source =
+    "${pkgs.kdePackages.krohnkite}/share/kwin/scripts/krohnkite";
+  home.file.".local/bin/tiling" = {
+    source = ./programs/krohnkite/steamos-tiling.sh;
+    executable = true;
+  };
+
   # Konsole から nix の zsh を使うためのプロファイル。 ログインシェルは変えない
   # (/nix がマウントされていないときにログインできなくなるのを避けるため)。
   # Konsole の 設定 > プロファイル で "dotfiles" を既定にして使う。
