@@ -50,6 +50,40 @@ nix run .#update
 ユーザー名が `deck` でない、 または CPU が ARM の機種 (Steam Frame 等) では、
 先に `flake.nix` の `steamos` の `username` / `system` を書き換える。
 
+## デスクトップアプリ
+
+| アプリ | 入れ方 | 書く場所 |
+|---|---|---|
+| Chrome / Discord など Flathub にあるもの | `nix run .#update` で自動 | `steamos.nix` の `services.flatpak.packages` |
+| Claude Desktop | `claude-desktop-setup` を実行 | `programs/claude-desktop/` |
+
+Flathub のアプリは update のあと裏でダウンロードされる。 進み具合は次で見る。
+
+```bash
+systemctl --user status flatpak-managed-install.service
+```
+
+動いていなければ `systemctl --user start flatpak-managed-install.service` で始める。
+
+一覧から消したアプリは次の update で消える。 Discover で入れたものには触らない。
+Discover で入れてあったアプリを一覧に足すと二重に入るので、 元のほうを消す (設定やログインは残る)。
+
+```bash
+flatpak uninstall --system com.google.Chrome
+```
+
+### Claude Desktop
+
+公式の Linux 版 (beta) は Ubuntu / Debian 用だけなので、 distrobox の Ubuntu コンテナで動かす。
+SteamOS は Anthropic の公式サポート対象外。
+
+```bash
+claude-desktop-setup
+```
+
+Linux 版は自動更新されないので、 更新するときも同じコマンドを実行する。
+サインインを保存するため、 KDE ウォレットを有効にしておく。
+
 ## 日々の更新
 
 ```bash
@@ -79,7 +113,8 @@ systemctl status nix.mount nix-daemon.socket
 | mise (node) | ○ rustls 版を自前ビルド | ○ nixpkgs 版 |
 | HackGen フォント | nix-darwin | home-manager |
 | WezTerm | Homebrew cask | × Konsole を使う |
-| GUI アプリ / macOS 設定 / launchd の自動化 | ○ | × |
+| GUI アプリ | Homebrew cask | Flatpak / distrobox |
+| macOS 設定 / launchd の自動化 | ○ | × |
 | Claude Code 本体 | ○ | ○ |
 | Claude Code の hooks / skills / 自動化スクリプト | ○ | × |
 | zellij 本体 | ○ | ○ |

@@ -37,6 +37,7 @@
       url = "github:EdV4H/gh-review-watcher";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=v0.8.0";
     port-patrol = {
       url = "github:EdV4H/port-patrol";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -54,6 +55,7 @@
       gws,
       gh-review-watcher,
       port-patrol,
+      nix-flatpak,
       ...
     }@inputs:
     let
@@ -108,6 +110,7 @@
             inherit (steamos) username;
           };
           modules = [
+            nix-flatpak.homeManagerModules.nix-flatpak
             ./nix/home-manager/steamos.nix
           ];
         };
