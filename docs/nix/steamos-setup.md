@@ -22,9 +22,15 @@ flake.nix
 # 1. sudo 用のパスワードを決める (SteamOS は初期状態で未設定)
 passwd
 
-# 2. Nix を入れる (Determinate Nix Installer の Steam Deck 用プランナー)
-curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install steam-deck
+# 2. Nix を入れる (NixOS 公式インストーラーの Steam Deck 用プランナー)
+curl -sSfL https://channels.nixos.org/nix-latest/nix-installer | sh -s -- install steam-deck --enable-flakes
 ```
+
+途中で sudo のパスワードを聞かれる (入力中の文字は表示されない)。
+
+> [!WARNING]
+> Mac で使っている Determinate Nix Installer は SteamOS では使えない。
+> v3.26.0 は読み取り専用の `/usr/local/bin` に `determinate-nixd` を書こうとして失敗する。
 
 一度再起動してから:
 
@@ -84,6 +90,6 @@ systemctl status nix.mount nix-daemon.socket
 
 ## 参考
 
-- [Determinate Nix Installer](https://github.com/DeterminateSystems/nix-installer)
-- [steam-deck プランナーの実装](https://github.com/DeterminateSystems/nix-installer/blob/main/src/planner/steam_deck.rs)
+- [NixOS 公式の nix-installer](https://github.com/NixOS/nix-installer)
+- [steam-deck プランナーの実装](https://github.com/NixOS/nix-installer/blob/main/src/planner/steam_deck.rs)
 - [SteamOS の更新後も /etc の設定を残す仕組み](https://blogs.igalia.com/berto/?p=954)
