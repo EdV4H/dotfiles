@@ -105,7 +105,9 @@
     run install -D -m 755 ${./programs/claude-desktop/steamos-container.sh} \
       "$HOME/.local/share/claude-desktop-setup/container.sh"
   '';
-  xdg.desktopEntries.claude-desktop = {
+  # アプリが claude:// の受け手として com.anthropic.Claude.desktop を登録するので、 名前を合わせる。
+  # 違う名前だとブラウザからサインインの結果が戻ってこない。
+  xdg.desktopEntries."com.anthropic.Claude" = {
     name = "Claude";
     exec = "${config.home.homeDirectory}/.local/bin/claude-desktop-launch %U";
     icon = "claude-desktop";
