@@ -62,6 +62,11 @@ nix build .#darwinConfigurations.ATR-LAP-OSX-YUSUKE-MARUYAMA.system
   - Homebrew casks for GUI applications
   - Font packages
 
+- **nix/home-manager/steamos.nix**: SteamOS (x86_64-linux) 用の home-manager 設定 (`homeConfigurations.steamos`)
+  - 個人機の想定なので、 仕事用のツール・社内 repo のパス・自動化スクリプトは入れない
+  - `programs/` の zsh / neovim は Mac と共有しているので、 変更時は両方で評価を確かめる
+  - 手順は `docs/nix/steamos-setup.md`
+
 ### Program Configurations
 - **nix/home-manager/programs/wezterm/**: Terminal emulator configuration
   - Lua-based configuration with custom keybindings

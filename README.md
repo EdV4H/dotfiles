@@ -45,6 +45,7 @@ nix run .#update
 | ドキュメント | 内容 |
 |------------|------|
 | [macOS セットアップ](docs/nix/macos-setup.md) | Nix Flakes + Home Manager + nix-darwin 環境構築 |
+| [SteamOS セットアップ](docs/nix/steamos-setup.md) | SteamOS (Steam Deck 等) に Nix + home-manager で CLI 環境を載せる |
 | [カスタム Flake Inputs](docs/nix/custom-flake-inputs.md) | 自作 Rust TUI ツールを flake input として管理 |
 
 ### ターミナル
