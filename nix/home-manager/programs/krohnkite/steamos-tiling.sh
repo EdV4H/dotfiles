@@ -5,11 +5,11 @@
 # ~/.local/share/kwin/scripts/krohnkite に置く。 KDE の設定ファイルは KDE 自身も書き換えるので
 # home-manager では管理せず、 ここから必要なキーだけを kwriteconfig6 で書く。
 #
-# usage: tiling on [--force] | off | status
+# usage: tiling on [--force] | off | gap <外側> <間> | status
 set -euo pipefail
 
 usage() {
-  echo "usage: tiling on [--force] | off | status" >&2
+  echo "usage: tiling on [--force] | off | gap <外側> <間> | status" >&2
   exit 64
 }
 
@@ -57,6 +57,12 @@ settings() {
   for layout in threeColumn spiral quarter stacked spread floating stair binaryTree cascade; do
     echo "${layout}LayoutEnabled|false"
   done
+  # 余白 (px)。 Mac の Amethyst と同じで、 画面の端だけ空けてウィンドウの間は詰める。
+  local side
+  for side in Left Right Top Bottom; do
+    echo "screenGap${side}|15"
+  done
+  echo "screenGapBetween|0"
   # Steam 本体と Steam から起動したゲームには触らない。 [ ] は部分一致。
   echo "ignoreClass|steam,[steam_app_],gamescope"
   # Steam のオンスクリーンキーボード。 本体とクラスが違っても外れるようにしておく。
@@ -115,9 +121,26 @@ turn_on() {
   echo "tiling: 有効にした。 他の設定を変える前に、 ログアウトして入り直すと効く。"
 }
 
+reload_kwin() {
+  busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1
+}
+
+set_gap() {
+  local side
+  for side in Left Right Top Bottom; do
+    kwriteconfig6 --file kwinrc --group Script-krohnkite --key "screenGap$side" "$1"
+  done
+  kwriteconfig6 --file kwinrc --group Script-krohnkite --key screenGapBetween "$2"
+  if reload_kwin; then
+    echo "tiling: 余白を 外側 $1 / 間 $2 にした。"
+  else
+    echo "tiling: 余白を 外側 $1 / 間 $2 にした。 ログアウトして入り直すと効く。"
+  fi
+}
+
 turn_off() {
   kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled --type bool false
-  if busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1; then
+  if reload_kwin; then
     echo "tiling: 無効にした。"
   else
     echo "tiling: 無効にした。 ログアウトして入り直すと効く。"
@@ -134,6 +157,7 @@ show_status() {
     echo "Krohnkite: なし (nix run .#update を実行する)"
   fi
   echo "有効:      $(kreadconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled --default false)"
+  echo "余白:      外側 $(kreadconfig6 --file kwinrc --group Script-krohnkite --key screenGapLeft --default 0) / 間 $(kreadconfig6 --file kwinrc --group Script-krohnkite --key screenGapBetween --default 0)"
   while IFS='|' read -r name key label; do
     current="$(read_key kglobalshortcutsrc kwin "$name")"
     if [ "${current%%,*}" != "$key" ]; then
@@ -161,6 +185,11 @@ case "${1:-}" in
     [ "$#" = 1 ] || usage
     require_kde
     turn_off
+    ;;
+  gap)
+    [ "$#" = 3 ] && [[ "$2" =~ ^[0-9]{1,3}$ && "$3" =~ ^[0-9]{1,3}$ ]] || usage
+    require_kde
+    set_gap "$2" "$3"
     ;;
   status)
     [ "$#" = 1 ] || usage
