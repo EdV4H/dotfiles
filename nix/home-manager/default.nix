@@ -86,7 +86,7 @@ in
   };
 
   programs.home-manager.enable = true;
-  programs.wezterm = import ./programs/wezterm/default.nix;
+  programs.wezterm = import ./programs/wezterm/default.nix { inherit pkgs; };
 
   # mise: ランタイム管理 (旧 volta の置き換え)。 node はグローバルで latest。
   # ~/.config/mise/config.toml は nix 生成の読み取り専用なので `mise use -g` は使えない。
